@@ -46,7 +46,11 @@ function entryXml(entry: Entry): string {
  */
 export async function GET() {
   const supabase = await createClient();
-  const { data: posts } = await supabase.from("blog_posts").select("slug, updated_at").eq("status", "published");
+  const [{ data: posts }, { data: services }, { data: videos }] = await Promise.all([
+    supabase.from("blog_posts").select("slug, updated_at").eq("status", "published"),
+    supabase.from("services").select("slug, updated_at").eq("status", "published"),
+    supabase.from("videos").select("slug, updated_at").eq("status", "published"),
+  ]);
 
   const entries: Entry[] = [];
 
@@ -64,6 +68,24 @@ export async function GET() {
     const arPath = `/ar/blog/${post.slug}`;
     const alternates = { en: absoluteUrl(enPath), ar: absoluteUrl(arPath) };
     const lastModified = post.updated_at ? new Date(post.updated_at).toISOString() : undefined;
+    entries.push({ url: absoluteUrl(enPath), lastModified, changeFrequency: "monthly", priority: 0.6, alternates });
+    entries.push({ url: absoluteUrl(arPath), lastModified, changeFrequency: "monthly", priority: 0.6, alternates });
+  }
+
+  for (const service of services || []) {
+    const enPath = `/services/${service.slug}`;
+    const arPath = `/ar/services/${service.slug}`;
+    const alternates = { en: absoluteUrl(enPath), ar: absoluteUrl(arPath) };
+    const lastModified = service.updated_at ? new Date(service.updated_at).toISOString() : undefined;
+    entries.push({ url: absoluteUrl(enPath), lastModified, changeFrequency: "monthly", priority: 0.7, alternates });
+    entries.push({ url: absoluteUrl(arPath), lastModified, changeFrequency: "monthly", priority: 0.7, alternates });
+  }
+
+  for (const video of videos || []) {
+    const enPath = `/videos/${video.slug}`;
+    const arPath = `/ar/videos/${video.slug}`;
+    const alternates = { en: absoluteUrl(enPath), ar: absoluteUrl(arPath) };
+    const lastModified = video.updated_at ? new Date(video.updated_at).toISOString() : undefined;
     entries.push({ url: absoluteUrl(enPath), lastModified, changeFrequency: "monthly", priority: 0.6, alternates });
     entries.push({ url: absoluteUrl(arPath), lastModified, changeFrequency: "monthly", priority: 0.6, alternates });
   }
