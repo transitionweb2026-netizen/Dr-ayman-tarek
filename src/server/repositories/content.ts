@@ -283,6 +283,11 @@ export interface BilingualService {
   id: string; slug: string; image: string; icon: string | null;
   en: { title: string; shortDescription: string; description: string; recovery: string | null; duration: string | null; benefits: string[]; process: string[] };
   ar: { title: string; shortDescription: string; description: string; recovery: string | null; duration: string | null; benefits: string[]; process: string[] };
+  /** Per-service SEO override fields (services.seo_title_en/ar,
+   * seo_description_en/ar) — already in the CMS/select("*") result, just
+   * not surfaced here before the /services/[slug] detail route existed. */
+  seoTitleEn: string | null; seoTitleAr: string | null;
+  seoDescriptionEn: string | null; seoDescriptionAr: string | null;
 }
 
 export const getServices = cache(async function getServices(): Promise<BilingualService[]> {
@@ -314,9 +319,20 @@ export const getServices = cache(async function getServices(): Promise<Bilingual
         recovery: row.recovery_ar as string | null, duration: row.duration_ar as string | null,
         benefits: sortedBenefits.map((b) => b.text_ar), process: sortedSteps.map((s) => s.text_ar),
       },
+      seoTitleEn: row.seo_title_en as string | null, seoTitleAr: row.seo_title_ar as string | null,
+      seoDescriptionEn: row.seo_description_en as string | null, seoDescriptionAr: row.seo_description_ar as string | null,
     };
   });
 });
+
+/** Single service by slug for the /services/[slug] (and /ar equivalent)
+ * detail route — looked up from the already-cached getServices() list
+ * rather than issuing a second query, since the full published set is
+ * small and already fetched on every services-related page. */
+export async function getServiceBySlug(slug: string): Promise<BilingualService | null> {
+  const services = await getServices();
+  return services.find((s) => s.slug === slug) ?? null;
+}
 
 export interface BilingualSpecialty {
   id: string; slug: string; image: string;
@@ -373,6 +389,14 @@ export const getVideos = cache(async function getVideos(): Promise<BilingualVide
     };
   });
 });
+
+/** Single video by slug for the /videos/[slug] (and /ar equivalent) detail
+ * route — looked up from the already-cached getVideos() list, same
+ * reasoning as getServiceBySlug above. */
+export async function getVideoBySlug(slug: string): Promise<BilingualVideo | null> {
+  const videos = await getVideos();
+  return videos.find((v) => v.slug === slug) ?? null;
+}
 
 export interface BilingualArticle {
   id: string; slug: string; image: string; featured: boolean; readingTime: number | null;
