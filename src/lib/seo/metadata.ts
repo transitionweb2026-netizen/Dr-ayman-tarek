@@ -58,8 +58,26 @@ export function buildPageMetadata(input: BuildMetadataInput): Metadata {
   const enPath = localizedHref(path, "en");
   const arPath = localizedHref(path, "ar");
 
+  // The root layout's title.template ("%s | <brand>") appends the brand name
+  // to every page title automatically. Some CMS/fallback titles (e.g. the
+  // homepage's "Dr. Ayman Tarek | Elite Neurosurgery & Neurology") already
+  // contain the brand name themselves — appending it again via the template
+  // produces "Dr. Ayman Tarek | Elite Neurosurgery & Neurology | Dr. Ayman
+  // Tarek" (confirmed against a real build), i.e. the brand name twice in
+  // one title, regardless of whether it's at the start or the end of the
+  // given text. When that's the case, use `{ absolute }` to render this
+  // exact string and skip the template instead — the text itself is
+  // untouched, only whether the template re-appends the brand changes.
+  // titleTemplate falls back to the English brand name even on Arabic pages
+  // (see src/app/layout.tsx) when no CMS titleTemplateAr is set, so check
+  // both brand strings rather than only the one for the current language.
+  const trimmedTitle = title.trim();
+  const titleAlreadyHasBrand = [settings.doctorNameEn, settings.doctorNameAr].some(
+    (brand) => !!brand?.trim() && trimmedTitle.includes(brand.trim()),
+  );
+
   return {
-    title,
+    title: titleAlreadyHasBrand ? { absolute: title } : title,
     description,
     keywords: keywords.length > 0 ? keywords : undefined,
     alternates: {
