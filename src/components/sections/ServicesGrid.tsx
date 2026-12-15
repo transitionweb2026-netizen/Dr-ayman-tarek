@@ -2,6 +2,7 @@
 
 import { ProcedureCardGrid, type ProcedureCardItem } from "@/components/sections/ProcedureCardGrid";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { localizedHref } from "@/lib/localizedHref";
 import type { BilingualService } from "@/server/repositories/content";
 
 interface ServicesGridProps {
@@ -33,6 +34,7 @@ export function ServicesGrid({ services, eyebrowOverride, titleOverride, subtitl
       items={items}
       sectionId="services"
       topPadding
+      detailHrefBase={localizedHref("/services", language)}
     />
   );
 }
