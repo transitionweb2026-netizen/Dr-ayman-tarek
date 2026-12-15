@@ -48,6 +48,7 @@ export default async function VideosPageArabic() {
                 uploadDate: video.publishedAtIso,
                 duration: video.duration,
                 embedUrl: video.youtubeUrl,
+                contentUrl: video.videoUrl,
               })}
             />
           ))}

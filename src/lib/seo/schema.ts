@@ -163,6 +163,12 @@ export function buildVideoObjectSchema(video: {
   uploadDate: string | null;
   duration: string | null;
   embedUrl: string;
+  /** Direct URL to the self-hosted video file (videos.video_media_id), when
+   * one exists — schema.org's `contentUrl` is the correct field for a
+   * directly playable file, distinct from `embedUrl` (a player page/iframe
+   * URL, e.g. YouTube). Optional because not every video has an uploaded
+   * file — some rely on youtube_url alone. */
+  contentUrl?: string | null;
 }): JsonLdObject {
   return {
     "@context": "https://schema.org",
@@ -172,7 +178,8 @@ export function buildVideoObjectSchema(video: {
     thumbnailUrl: video.thumbnailUrl || undefined,
     uploadDate: video.uploadDate || undefined,
     duration: video.duration || undefined,
-    embedUrl: video.embedUrl,
+    embedUrl: video.embedUrl || undefined,
+    contentUrl: video.contentUrl || undefined,
   };
 }
 

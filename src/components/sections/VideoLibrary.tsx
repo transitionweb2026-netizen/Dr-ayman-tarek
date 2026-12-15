@@ -1,19 +1,25 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { NeonIcon } from "@/components/ui/NeonIcon";
 import { Stagger, StaggerChild } from "@/components/motion/Stagger";
 import { useLanguage } from "@/i18n/LanguageProvider";
-import { VideoPlayerModal, type PlayableVideo } from "./VideoPlayerModal";
+import { localizedHref } from "@/lib/localizedHref";
+import type { PlayableVideo } from "./VideoPlayerModal";
 import type { BilingualVideo } from "@/server/repositories/content";
 
-function VideoCard({ video, onSelect }: { video: PlayableVideo; onSelect: () => void }) {
+/** Links to the real /videos/[slug] detail route (see src/app/(site)/videos/[slug])
+ * instead of opening the client-only VideoPlayerModal lightbox — this is
+ * the main Videos library grid, so every card needs a real, crawlable,
+ * server-rendered URL. The homepage's featured preview strip
+ * (VideoSeriesPreview) still uses the modal unchanged. */
+function VideoCard({ video, href }: { video: PlayableVideo; href: string }) {
   return (
     <GlassCard as="article" radius="2xl" className="group flex h-full flex-col overflow-hidden text-left rtl:text-right">
-      <button onClick={onSelect} className="flex h-full flex-col text-left rtl:text-right">
+      <Link href={href} className="flex h-full flex-col text-left rtl:text-right">
         <div className="relative aspect-[9/16] overflow-hidden">
           <Image
             src={video.thumbnail}
@@ -42,7 +48,7 @@ function VideoCard({ video, onSelect }: { video: PlayableVideo; onSelect: () => 
           <h3 className="mb-2 text-card-title text-white">{video.title}</h3>
           <p className="text-body text-on-surface-variant">{video.shortDescription}</p>
         </div>
-      </button>
+      </Link>
     </GlassCard>
   );
 }
@@ -62,8 +68,6 @@ export function VideoLibrary({ videos: bilingualVideos, titleOverride, subtitleO
       thumbnail: v.thumbnail, shortDescription: copy.shortDescription, description: copy.description, youtubeUrl: v.youtubeUrl, videoUrl: v.videoUrl,
     };
   });
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const active = videos.find((v) => v.id === activeId) ?? null;
 
   return (
     <section className="mx-auto max-w-container-max px-margin-mobile pt-section-gap-sm pb-section-gap-sm md:px-margin-desktop">
@@ -71,12 +75,10 @@ export function VideoLibrary({ videos: bilingualVideos, titleOverride, subtitleO
       <Stagger className="grid grid-cols-1 gap-gutter sm:grid-cols-2 lg:grid-cols-3">
         {videos.map((video) => (
           <StaggerChild key={video.id}>
-            <VideoCard video={video} onSelect={() => setActiveId(video.id)} />
+            <VideoCard video={video} href={localizedHref(`/videos/${video.id}`, language)} />
           </StaggerChild>
         ))}
       </Stagger>
-
-      <VideoPlayerModal video={active} onClose={() => setActiveId(null)} />
     </section>
   );
 }
