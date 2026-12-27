@@ -79,6 +79,9 @@ export function buildCspHeader(nonce: string): string {
     `font-src 'self' https://fonts.gstatic.com`,
     `connect-src ${connectSrc}`,
     `frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com`,
+    // CMS-uploaded clinic videos (<video src>) are served from Supabase
+    // Storage; without this, default-src 'self' blocks every one of them.
+    `media-src 'self'${supabase ? ` ${supabase}` : ""}`,
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,
