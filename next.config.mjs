@@ -54,4 +54,19 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+// Every public page reads the CMS through Supabase at request time, so a
+// deployment built without these serves HTTP 500 on every page (this is
+// what happened on the Vercel project in Dec 2026). Fail the build instead:
+// the host then keeps the last good deployment live. NEXT_PUBLIC_* values
+// are inlined at build time, so they must exist at build time anyway.
+const REQUIRED_BUILD_ENV = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"];
+
+export default function config(phase) {
+  if (phase === "phase-production-build") {
+    const missing = REQUIRED_BUILD_ENV.filter((name) => !process.env[name]);
+    if (missing.length > 0) {
+      throw new Error(`Missing required environment variable(s): ${missing.join(", ")} — set them in the host's project settings before building.`);
+    }
+  }
+  return nextConfig;
+}
