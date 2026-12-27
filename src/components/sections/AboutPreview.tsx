@@ -88,7 +88,7 @@ export function AboutPreview({
       </div>
 
       {videoUrl && (
-        <Modal open={playing} onClose={() => setPlaying(false)} className="max-w-4xl">
+        <Modal open={playing} onClose={() => setPlaying(false)} className="max-w-4xl" ariaLabel={caption || title}>
           <div className="aspect-video w-full overflow-hidden rounded-[32px]">
             {playing && <video src={videoUrl} controls autoPlay className="h-full w-full object-cover" />}
           </div>
