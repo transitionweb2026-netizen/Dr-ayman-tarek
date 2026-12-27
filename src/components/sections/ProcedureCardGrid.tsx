@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState, type MouseEventHandler, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -52,15 +52,25 @@ function CardInner({ item }: { item: ProcedureCardItem }) {
  * real crawlable/indexable URL for this item — see ProcedureCardGrid's
  * `detailHrefBase`), otherwise falls back to the original client-only
  * modal-opening `<button>` behavior unchanged. */
-function ProcedureCard({ item, href, onSelect }: { item: ProcedureCardItem; href?: string; onSelect: () => void }) {
+function ProcedureCard({
+  item,
+  href,
+  onSelect,
+  onLinkClick,
+}: {
+  item: ProcedureCardItem;
+  href?: string;
+  onSelect: () => void;
+  onLinkClick?: MouseEventHandler<HTMLAnchorElement>;
+}) {
   return (
     <GlassCard as="article" radius="2xl" className="group flex flex-col overflow-hidden text-left rtl:text-right">
       {href ? (
-        <Link href={href} className="flex flex-col text-left rtl:text-right">
+        <Link href={href} onClick={onLinkClick} className="flex flex-col text-left rtl:text-right">
           <CardInner item={item} />
         </Link>
       ) : (
-        <button onClick={onSelect} className="flex flex-col text-left rtl:text-right">
+        <button type="button" onClick={onSelect} className="flex flex-col text-left rtl:text-right">
           <CardInner item={item} />
         </button>
       )}
@@ -84,6 +94,11 @@ interface ProcedureCardGridProps {
    * behavior exactly as it was (e.g. the Technical Specialties grid, which
    * has no detail route of its own). */
   detailHrefBase?: string;
+  /** With detailHrefBase: intercepts a plain click on a card link (e.g. to
+   * open the item in a URL-backed popup instead of navigating). */
+  onCardClick?: (id: string) => MouseEventHandler<HTMLAnchorElement>;
+  /** Rendered after the grid (e.g. that popup). */
+  children?: ReactNode;
 }
 
 /**
@@ -91,8 +106,19 @@ interface ProcedureCardGridProps {
  * procedure/specialty list appears (Services, Technical Specialties, …).
  * Card and modal markup live here once — every consumer just supplies data.
  */
-export function ProcedureCardGrid({ eyebrow, title, subtitle, items, sectionId, topPadding = false, detailHrefBase }: ProcedureCardGridProps) {
+export function ProcedureCardGrid({
+  eyebrow,
+  title,
+  subtitle,
+  items,
+  sectionId,
+  topPadding = false,
+  detailHrefBase,
+  onCardClick,
+  children,
+}: ProcedureCardGridProps) {
   const { t, contact } = useLanguage();
+  const titleId = useId();
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = detailHrefBase ? null : (items.find((item) => item.id === activeId) ?? null);
 
@@ -112,20 +138,21 @@ export function ProcedureCardGrid({ eyebrow, title, subtitle, items, sectionId, 
               item={item}
               href={detailHrefBase ? `${detailHrefBase}/${item.id}` : undefined}
               onSelect={() => setActiveId(item.id)}
+              onLinkClick={detailHrefBase && onCardClick ? onCardClick(item.id) : undefined}
             />
           </StaggerChild>
         ))}
       </Stagger>
 
       {!detailHrefBase && (
-        <Modal open={!!active} onClose={() => setActiveId(null)}>
+        <Modal open={!!active} onClose={() => setActiveId(null)} labelledBy={titleId}>
           {active && (
             <>
               <div className="relative h-56 w-full md:h-64">
                 <Image src={active.image} alt={active.title} fill sizes="(min-width: 700px) 672px, 100vw" className="object-cover" />
               </div>
               <div className="space-y-6 p-8">
-                <h3 className="text-section-title text-white">{active.title}</h3>
+                <h2 id={titleId} className="text-section-title text-white">{active.title}</h2>
                 <p className="text-body-lg text-on-surface-variant">{active.description}</p>
 
                 <Button href={contact.bookingHref} className="w-full">{t("common.bookAppointment")}</Button>
@@ -134,6 +161,7 @@ export function ProcedureCardGrid({ eyebrow, title, subtitle, items, sectionId, 
           )}
         </Modal>
       )}
+      {children}
     </section>
   );
 }

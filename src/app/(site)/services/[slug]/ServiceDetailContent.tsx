@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { GlowOrb } from "@/components/decor/GlowOrb";
@@ -41,18 +42,7 @@ export function ServiceDetailContent({ service }: { service: BilingualService })
             </Link>
           </Reveal>
           <Reveal delay={0.05}>
-            <div className="mb-4 flex flex-wrap items-center gap-3">
-              {copy.duration && (
-                <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-small text-primary">
-                  {t("common.procedureDuration")}: {copy.duration}
-                </span>
-              )}
-              {copy.recovery && (
-                <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-small text-primary">
-                  {t("common.recoveryTime")}: {copy.recovery}
-                </span>
-              )}
-            </div>
+            <ServiceMetaBadges copy={copy} />
           </Reveal>
           <Reveal delay={0.1}>
             <h1 className="mb-6 text-hero text-white">{copy.title}</h1>
@@ -74,50 +64,120 @@ export function ServiceDetailContent({ service }: { service: BilingualService })
       )}
 
       <section className="mx-auto mb-section-gap max-w-3xl space-y-8 px-margin-mobile md:px-8">
-        <Reveal>
-          <GlassCard as="article" radius="3xl" interactive={false} className="p-margin-mobile md:p-10">
-            <p className="text-body text-on-surface-variant">{copy.description}</p>
-          </GlassCard>
-        </Reveal>
-
-        {copy.benefits.length > 0 && (
-          <Reveal delay={0.05}>
-            <GlassCard as="article" radius="3xl" interactive={false} className="p-margin-mobile md:p-10">
-              <h2 className="mb-4 text-card-title text-white">{t("common.benefits")}</h2>
-              <ul className="space-y-3">
-                {copy.benefits.map((benefit, index) => (
-                  <li key={index} className="flex items-start gap-3 text-body text-on-surface-variant">
-                    <NeonIcon name="check_circle" className="mt-0.5 shrink-0 text-lg text-primary" />
-                    <span>{benefit}</span>
-                  </li>
-                ))}
-              </ul>
-            </GlassCard>
-          </Reveal>
-        )}
-
-        {copy.process.length > 0 && (
-          <Reveal delay={0.1}>
-            <GlassCard as="article" radius="3xl" interactive={false} className="p-margin-mobile md:p-10">
-              <h2 className="mb-4 text-card-title text-white">{t("common.procedureSteps")}</h2>
-              <ol className="space-y-3">
-                {copy.process.map((step, index) => (
-                  <li key={index} className="flex items-start gap-3 text-body text-on-surface-variant">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-small font-bold text-primary">
-                      {index + 1}
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </GlassCard>
-          </Reveal>
-        )}
+        <ServiceDetailCards copy={copy} animate headingLevel={2} />
 
         <Reveal delay={0.15}>
           <Button href={contact.bookingHref} className="w-full">{t("common.bookAppointment")}</Button>
         </Reveal>
       </section>
+    </>
+  );
+}
+
+type ServiceCopy = BilingualService["en"];
+
+function MaybeReveal({ animate, delay, children }: { animate: boolean; delay: number; children: ReactNode }) {
+  return animate ? <Reveal delay={delay}>{children}</Reveal> : <>{children}</>;
+}
+
+function ServiceMetaBadges({ copy }: { copy: ServiceCopy }) {
+  const { t } = useLanguage();
+  if (!copy.duration && !copy.recovery) return null;
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3">
+      {copy.duration && (
+        <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-small text-primary">
+          {t("common.procedureDuration")}: {copy.duration}
+        </span>
+      )}
+      {copy.recovery && (
+        <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-small text-primary">
+          {t("common.recoveryTime")}: {copy.recovery}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Description / benefits / steps cards — shared by the standalone page
+ * and the popup so both show exactly the same content. */
+function ServiceDetailCards({ copy, animate, headingLevel }: { copy: ServiceCopy; animate: boolean; headingLevel: 2 | 3 }) {
+  const { t } = useLanguage();
+  const Heading = headingLevel === 2 ? "h2" : "h3";
+
+  return (
+    <>
+      {copy.description && (
+        <MaybeReveal animate={animate} delay={0}>
+          <GlassCard as="article" radius="3xl" interactive={false} className="p-margin-mobile md:p-10">
+            <p className="text-body text-on-surface-variant">{copy.description}</p>
+          </GlassCard>
+        </MaybeReveal>
+      )}
+
+      {copy.benefits.length > 0 && (
+        <MaybeReveal animate={animate} delay={0.05}>
+          <GlassCard as="article" radius="3xl" interactive={false} className="p-margin-mobile md:p-10">
+            <Heading className="mb-4 text-card-title text-white">{t("common.benefits")}</Heading>
+            <ul className="space-y-3">
+              {copy.benefits.map((benefit, index) => (
+                <li key={index} className="flex items-start gap-3 text-body text-on-surface-variant">
+                  <NeonIcon name="check_circle" className="mt-0.5 shrink-0 text-lg text-primary" />
+                  <span>{benefit}</span>
+                </li>
+              ))}
+            </ul>
+          </GlassCard>
+        </MaybeReveal>
+      )}
+
+      {copy.process.length > 0 && (
+        <MaybeReveal animate={animate} delay={0.1}>
+          <GlassCard as="article" radius="3xl" interactive={false} className="p-margin-mobile md:p-10">
+            <Heading className="mb-4 text-card-title text-white">{t("common.procedureSteps")}</Heading>
+            <ol className="space-y-3">
+              {copy.process.map((step, index) => (
+                <li key={index} className="flex items-start gap-3 text-body text-on-surface-variant">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-small font-bold text-primary">
+                    {index + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </GlassCard>
+        </MaybeReveal>
+      )}
+    </>
+  );
+}
+
+/** The same detail content as the standalone /services/[slug] page, laid
+ * out for the popup opened from a service card (see ServicesGrid). The
+ * title is an <h2> (the page underneath keeps its own single <h1>) and is
+ * the dialog's accessible name via `titleId`. */
+export function ServiceDetailModalBody({ service, titleId }: { service: BilingualService; titleId: string }) {
+  const { t, language, contact } = useLanguage();
+  const copy = language === "ar" ? service.ar : service.en;
+
+  return (
+    <>
+      {service.image && (
+        <div className="relative h-56 w-full md:h-64">
+          <Image src={service.image} alt={copy.title} fill sizes="(min-width: 700px) 672px, 100vw" className="object-cover" />
+        </div>
+      )}
+      <div className="space-y-6 p-margin-mobile pt-8 md:p-8">
+        <div>
+          <ServiceMetaBadges copy={copy} />
+          <h2 id={titleId} className="mb-4 text-section-title text-white">
+            {copy.title}
+          </h2>
+          {copy.shortDescription && <p className="text-body-lg text-on-surface-variant">{copy.shortDescription}</p>}
+        </div>
+        <ServiceDetailCards copy={copy} animate={false} headingLevel={3} />
+        <Button href={contact.bookingHref} className="w-full">{t("common.bookAppointment")}</Button>
+      </div>
     </>
   );
 }

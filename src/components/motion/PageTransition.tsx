@@ -3,10 +3,14 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { urlModalBasePath } from "@/lib/urlModal";
 
-/** Soft cross-fade + slide between routes, keyed by pathname. */
+/** Soft cross-fade + slide between routes, keyed by pathname. While a
+ * URL-backed popup is open (see lib/urlModal.ts) the address bar shows the
+ * item's URL but the page underneath must stay mounted, so the key is the
+ * path of that underlying page. */
 export function PageTransition({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  const pathname = urlModalBasePath(usePathname());
 
   return (
     <AnimatePresence mode="wait" initial={false}>
