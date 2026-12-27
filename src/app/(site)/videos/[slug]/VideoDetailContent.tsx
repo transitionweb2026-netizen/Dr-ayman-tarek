@@ -89,7 +89,7 @@ export function VideoDetailContent({ video }: { video: BilingualVideo }) {
               <iframe
                 src={embedUrl}
                 title={copy.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 allowFullScreen
                 className="h-full w-full"
               />

@@ -1,7 +1,9 @@
-/** Accepts watch/short/embed URL shapes and returns a playable embed URL, or
- * null if the stored value isn't a recognizable YouTube URL (CMS free-text
- * field — never assume it's well-formed). */
-export function toYouTubeEmbedUrl(url: string): string | null {
+/** Accepts watch/short/embed URL shapes and returns a privacy-enhanced
+ * (youtube-nocookie.com) embed URL, or null if the stored value isn't a
+ * recognizable YouTube URL (CMS free-text field — never assume it's
+ * well-formed). `autoplay` only for players created by a click (the
+ * lightbox), never for one that is in the page on load. */
+export function toYouTubeEmbedUrl(url: string, { autoplay = false }: { autoplay?: boolean } = {}): string | null {
   try {
     const parsed = new URL(url);
     const host = parsed.hostname.replace(/^www\./, "");
@@ -13,7 +15,8 @@ export function toYouTubeEmbedUrl(url: string): string | null {
       else if (parsed.pathname.startsWith("/embed/")) id = parsed.pathname.split("/")[2];
       else if (parsed.pathname.startsWith("/shorts/")) id = parsed.pathname.split("/")[2];
     }
-    return id ? `https://www.youtube.com/embed/${id}?autoplay=1` : null;
+    if (!id || !/^[\w-]{6,}$/.test(id)) return null;
+    return `https://www.youtube-nocookie.com/embed/${id}?${autoplay ? "autoplay=1&" : ""}rel=0`;
   } catch {
     return null;
   }

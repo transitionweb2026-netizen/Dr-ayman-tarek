@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Stagger, StaggerChild } from "@/components/motion/Stagger";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { localizedHref } from "@/lib/localizedHref";
+import { useUrlModal } from "@/lib/urlModal";
 import { VideoPlayerModal, type PlayableVideo } from "./VideoPlayerModal";
 import type { BilingualVideo } from "@/server/repositories/content";
 
@@ -26,7 +29,16 @@ export function VideoSeriesPreview({ videos, titleOverride }: VideoSeriesPreview
         thumbnail: v.thumbnail, shortDescription: copy.shortDescription, description: copy.description, youtubeUrl: v.youtubeUrl, videoUrl: v.videoUrl,
       };
     });
-  const [activeId, setActiveId] = useState<string | null>(null);
+  // Cards link to each video's own page (/videos/[slug]); a plain click
+  // plays it right here in the lightbox, which carries that URL meanwhile.
+  const videosHref = localizedHref("/videos", language);
+  const homeHref = localizedHref("/", language);
+  const hrefFor = useCallback((slug: string) => `${videosHref}/${slug}`, [videosHref]);
+  const { activeId, onCardClick, close, returnFocus } = useUrlModal(
+    featured.map((v) => v.id),
+    hrefFor,
+    homeHref,
+  );
   const active = featured.find((v) => v.id === activeId) ?? null;
 
   return (
@@ -39,7 +51,7 @@ export function VideoSeriesPreview({ videos, titleOverride }: VideoSeriesPreview
       <Stagger className="grid grid-cols-1 items-start gap-gutter lg:grid-cols-3">
         {featured.map((video) => (
           <StaggerChild key={video.id}>
-            <button onClick={() => setActiveId(video.id)} className="block w-full text-left rtl:text-right">
+            <Link href={hrefFor(video.id)} onClick={onCardClick(video.id)} className="block w-full text-left rtl:text-right">
               <GlassCard radius="3xl" className="group overflow-hidden">
                 <div className="relative aspect-[9/16] overflow-hidden">
                   <Image
@@ -63,12 +75,12 @@ export function VideoSeriesPreview({ videos, titleOverride }: VideoSeriesPreview
                   <p className="text-small text-on-surface-variant">{video.shortDescription}</p>
                 </div>
               </GlassCard>
-            </button>
+            </Link>
           </StaggerChild>
         ))}
       </Stagger>
 
-      <VideoPlayerModal video={active} onClose={() => setActiveId(null)} />
+      <VideoPlayerModal video={active} onClose={close} returnFocus={returnFocus} />
     </section>
   );
 }

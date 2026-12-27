@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, type MouseEventHandler } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -8,18 +9,18 @@ import { NeonIcon } from "@/components/ui/NeonIcon";
 import { Stagger, StaggerChild } from "@/components/motion/Stagger";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { localizedHref } from "@/lib/localizedHref";
-import type { PlayableVideo } from "./VideoPlayerModal";
+import { useUrlModal } from "@/lib/urlModal";
+import { VideoPlayerModal, type PlayableVideo } from "./VideoPlayerModal";
 import type { BilingualVideo } from "@/server/repositories/content";
 
-/** Links to the real /videos/[slug] detail route (see src/app/(site)/videos/[slug])
- * instead of opening the client-only VideoPlayerModal lightbox — this is
- * the main Videos library grid, so every card needs a real, crawlable,
- * server-rendered URL. The homepage's featured preview strip
- * (VideoSeriesPreview) still uses the modal unchanged. */
-function VideoCard({ video, href }: { video: PlayableVideo; href: string }) {
+/** Each card is a real link to the /videos/[slug] detail route (see
+ * src/app/(site)/videos/[slug]) so it stays crawlable and ctrl/middle-click
+ * open that page; a plain click plays the video here in the shared
+ * VideoPlayerModal lightbox, which carries the same URL while open. */
+function VideoCard({ video, href, onClick }: { video: PlayableVideo; href: string; onClick: MouseEventHandler<HTMLAnchorElement> }) {
   return (
     <GlassCard as="article" radius="2xl" className="group flex h-full flex-col overflow-hidden text-left rtl:text-right">
-      <Link href={href} className="flex h-full flex-col text-left rtl:text-right">
+      <Link href={href} onClick={onClick} className="flex h-full flex-col text-left rtl:text-right">
         <div className="relative aspect-[9/16] overflow-hidden">
           <Image
             src={video.thumbnail}
@@ -69,16 +70,26 @@ export function VideoLibrary({ videos: bilingualVideos, titleOverride, subtitleO
     };
   });
 
+  const videosHref = localizedHref("/videos", language);
+  const hrefFor = useCallback((slug: string) => `${videosHref}/${slug}`, [videosHref]);
+  const { activeId, onCardClick, close, returnFocus } = useUrlModal(
+    videos.map((v) => v.id),
+    hrefFor,
+    videosHref,
+  );
+  const active = videos.find((v) => v.id === activeId) ?? null;
+
   return (
     <section className="mx-auto max-w-container-max px-margin-mobile pt-section-gap-sm pb-section-gap-sm md:px-margin-desktop">
       <SectionHeading title={titleOverride ?? t("videos.library.title")} subtitle={subtitleOverride ?? t("videos.library.subtitle")} />
       <Stagger className="grid grid-cols-1 gap-gutter sm:grid-cols-2 lg:grid-cols-3">
         {videos.map((video) => (
           <StaggerChild key={video.id}>
-            <VideoCard video={video} href={localizedHref(`/videos/${video.id}`, language)} />
+            <VideoCard video={video} href={hrefFor(video.id)} onClick={onCardClick(video.id)} />
           </StaggerChild>
         ))}
       </Stagger>
+      <VideoPlayerModal video={active} onClose={close} returnFocus={returnFocus} />
     </section>
   );
 }
