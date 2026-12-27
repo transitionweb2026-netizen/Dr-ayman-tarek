@@ -35,8 +35,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const defaultTitle =
     (lang === "ar" ? settings.defaultTitleAr : settings.defaultTitleEn) ||
     `${settings.doctorNameEn} | Elite Neurosurgery & Neurology`;
+  // Arabic pages fall back to the Arabic brand name (as every hand-written
+  // Arabic title on the site already does), not the English one.
   const titleTemplate =
-    (lang === "ar" ? settings.titleTemplateAr : settings.titleTemplateEn) || `%s | ${settings.doctorNameEn}`;
+    (lang === "ar" ? settings.titleTemplateAr : settings.titleTemplateEn) ||
+    `%s | ${lang === "ar" ? settings.doctorNameAr || settings.doctorNameEn : settings.doctorNameEn}`;
   const defaultDescription =
     (lang === "ar" ? settings.defaultDescriptionAr : settings.defaultDescriptionEn) ||
     "Dr. Ayman Tarek — global excellence in neurosurgery, spine care, and neuro-oncology. Precision surgery, life reimagined.";

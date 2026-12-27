@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { buildCspHeader } from "@/lib/csp";
+import { getSiteUrl } from "@/lib/seo/site";
 
 /**
  * Three unrelated jobs share this file because Next.js only allows one
@@ -30,6 +31,14 @@ import { buildCspHeader } from "@/lib/csp";
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // www.<production domain> serves the same app as the bare domain; send it
+  // to the canonical (bare) host so only one hostname is ever indexed.
+  const siteUrl = getSiteUrl();
+  const host = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "").split(",")[0].trim().toLowerCase();
+  if (host && host === `www.${new URL(siteUrl).host}`) {
+    return NextResponse.redirect(new URL(`${pathname}${request.nextUrl.search}`, siteUrl), 301);
+  }
   const nonce = crypto.randomUUID().replace(/-/g, "");
   const csp = buildCspHeader(nonce);
 

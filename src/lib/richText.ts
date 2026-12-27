@@ -53,6 +53,23 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedSchemesByTag: { img: ["http", "https"] },
 };
 
+/** The post page already renders the title as the page's only <h1>, so the
+ * body's outermost heading level must be <h2>. Editors pick heading levels
+ * freely (some posts start at <h3>, which skips a level; an <h1> in the body
+ * would be a second h1) — shift every heading in the body by the same
+ * amount so the top level lands on <h2>, keeping the relative structure.
+ * Markup only: no text is touched. */
+function normalizeHeadingLevels(html: string): string {
+  const levels = [...html.matchAll(/<h([1-6])[\s>]/g)].map((m) => Number(m[1]));
+  if (levels.length === 0) return html;
+  const shift = 2 - Math.min(...levels);
+  if (shift === 0) return html;
+  return html.replace(/<(\/?)h([1-6])(?=[\s>])/g, (_, slash: string, level: string) => {
+    const next = Math.min(6, Math.max(2, Number(level) + shift));
+    return `<${slash}h${next}`;
+  });
+}
+
 /** Same extension set as the admin BilingualRichText editor (see
  * RichTextEditor.tsx) — read-only server-side render of stored Tiptap JSON
  * into the HTML string the blog post detail page dangerously-sets, styled
@@ -61,7 +78,7 @@ export function renderRichTextHtml(json: unknown): string {
   if (!json || typeof json !== "object" || Object.keys(json as object).length === 0) return "";
   try {
     const html = generateHTML(json as Parameters<typeof generateHTML>[0], EXTENSIONS);
-    return sanitizeHtml(html, SANITIZE_OPTIONS);
+    return normalizeHeadingLevels(sanitizeHtml(html, SANITIZE_OPTIONS));
   } catch (err) {
     // Surface this — a silent catch here is exactly what let the
     // @tiptap/core-vs-@tiptap/html mismatch above hide as "every post shows

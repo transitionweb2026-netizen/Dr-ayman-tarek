@@ -42,7 +42,9 @@ function pick(lang: Language, en: string | null | undefined, ar: string | null |
 export function buildPageMetadata(input: BuildMetadataInput): Metadata {
   const { lang, path, settings } = input;
 
-  const title = pick(lang, input.seoTitleEn, input.seoTitleAr) || input.fallbackTitle;
+  // Trimmed: some CMS titles carry a trailing space, which rendered as a
+  // double space before the " | brand" suffix.
+  const title = (pick(lang, input.seoTitleEn, input.seoTitleAr) || input.fallbackTitle).trim();
   const description = pick(lang, input.seoDescriptionEn, input.seoDescriptionAr) || input.fallbackDescription;
   const keywords = (lang === "ar" ? input.keywordsAr : input.keywordsEn) || [];
 

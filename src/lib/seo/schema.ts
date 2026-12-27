@@ -156,6 +156,16 @@ export function buildBlogPostingSchema(params: {
   };
 }
 
+/** The CMS stores a display duration ("0:58", "1:02:05"); schema.org
+ * wants ISO 8601 ("PT58S"). Anything else is omitted rather than guessed. */
+function toIsoDuration(value: string | null): string | undefined {
+  const match = value?.trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/);
+  if (!match) return value && /^P/.test(value.trim()) ? value.trim() : undefined;
+  const [, h, m, sec] = match;
+  const hours = Number(h || 0), minutes = Number(m), seconds = Number(sec);
+  return `PT${hours ? `${hours}H` : ""}${minutes ? `${minutes}M` : ""}${seconds || (!hours && !minutes) ? `${seconds}S` : ""}`;
+}
+
 export function buildVideoObjectSchema(video: {
   name: string;
   description: string;
@@ -177,7 +187,7 @@ export function buildVideoObjectSchema(video: {
     description: video.description,
     thumbnailUrl: video.thumbnailUrl || undefined,
     uploadDate: video.uploadDate || undefined,
-    duration: video.duration || undefined,
+    duration: toIsoDuration(video.duration),
     embedUrl: video.embedUrl || undefined,
     contentUrl: video.contentUrl || undefined,
   };
